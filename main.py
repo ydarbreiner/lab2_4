@@ -6,7 +6,7 @@ import plotly.express as px
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Live API Demo (CoinGecko)", page_icon="📡", layout="wide")
+st.set_page_config(page_title="Live API Demo (CoinGecko)", layout="wide")
 
 st.markdown(
     """
@@ -20,8 +20,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("📡 Simple Live Data Demo (CoinGecko)")
-st.caption("Friendly demo with manual refresh, cached fetch, history window, and fallback data.")
+st.title("Simple Live Data Demo (CoinGecko)")
+st.caption("Manual refresh, cached fetch, history window, and fallback data.")
 
 COINS = ["bitcoin", "ethereum"]
 VS = "usd"
@@ -38,14 +38,13 @@ SAMPLE_DF = pd.DataFrame(
     [{"coin": "bitcoin", VS: 68000.0}, {"coin": "ethereum", VS: 3500.0}]
 )
 
-@st.cache_data(ttl=300, show_spinner=False)  # Cache for 5 minutes
+@st.cache_data(ttl=300, show_spinner=False)
 def fetch_prices(url: str) -> Tuple[Optional[pd.DataFrame], Optional[str]]:
-    """Return (df, error_message). Never raise. Safe for beginners."""
     try:
         resp = requests.get(url, timeout=10, headers=HEADERS)
         if resp.status_code == 429:
             retry_after = resp.headers.get("Retry-After", "a bit")
-            return None, f"429 Too Many Requests — try again after {retry_after}s"
+            return None, f"429 Too Many Requests - try again after {retry_after}s"
         resp.raise_for_status()
         data = resp.json()
         df = (
@@ -57,7 +56,7 @@ def fetch_prices(url: str) -> Tuple[Optional[pd.DataFrame], Optional[str]]:
     except requests.RequestException as e:
         return None, f"Network/HTTP error: {e}"
 
-st.subheader("🔁 Auto Refresh Settings")
+st.subheader("Auto Refresh Settings")
 cols = st.columns(3)
 with cols[0]:
     refresh_sec = st.slider("Refresh every (sec)", 10, 120, 30)
@@ -96,7 +95,7 @@ cutoff = now_utc - pd.Timedelta(minutes=window_minutes)
 hist = hist[hist["time"] >= cutoff].tail(max_points).reset_index(drop=True)
 st.session_state.coin_hist = hist
 
-st.subheader("📈 History & Metrics")
+st.subheader("History & Metrics")
 
 latest_points = (
     hist.sort_values("time")

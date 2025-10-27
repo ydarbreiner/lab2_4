@@ -5,7 +5,7 @@ import plotly.express as px
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Live Weather (Open-Meteo)", page_icon="🌡️", layout="wide")
+st.set_page_config(page_title="Live Weather (Open-Meteo)", layout="wide")
 st.markdown(
     """
     <style>
@@ -18,10 +18,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("🌡️ Live Weather — Open-Meteo (Denver)")
-st.caption("Current weather via Open-Meteo. Cached fetch, short history in session, auto-refresh timer.")
+st.title("Live Weather - Open-Meteo (Denver)")
+st.caption("Current weather via Open-Meteo with cached fetch, session history, and auto refresh.")
 
-LAT, LON = 39.7392, -104.9903  # Denver
+LAT, LON = 39.7392, -104.9903
 HEADERS = {"User-Agent": "msudenver-dataviz-class/1.0", "Accept": "application/json"}
 
 
@@ -38,8 +38,8 @@ SAMPLE_WX = pd.DataFrame(
     [
         {
             "time": pd.to_datetime("2025-01-01T00:00:00Z", utc=True),
-            "temperature": 18.0,  # °C
-            "wind": 3.2,  # m/s
+            "temperature": 18.0,
+            "wind": 3.2,
         }
     ]
 )
@@ -47,15 +47,13 @@ SAMPLE_WX = pd.DataFrame(
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_weather(url: str):
-    """Return (df, error_message). Never raise. Single 'current' observation."""
     try:
         r = requests.get(url, timeout=10, headers=HEADERS)
         if r.status_code == 429:
             retry_after = r.headers.get("Retry-After", "a bit")
-            return None, f"429 Too Many Requests — try again after {retry_after}s"
+            return None, f"429 Too Many Requests - try again after {retry_after}s"
         r.raise_for_status()
         j = r.json().get("current", {})
-        # Defensive parsing; Open-Meteo returns ISO8601 in UTC
         row = {
             "time": pd.to_datetime(j.get("time"), utc=True, errors="coerce"),
             "temperature": j.get("temperature_2m", None),
@@ -66,7 +64,7 @@ def fetch_weather(url: str):
     except requests.RequestException as e:
         return None, f"Network/HTTP error: {e}"
 
-st.subheader("🔁 Auto Refresh")
+st.subheader("Auto Refresh")
 c1, c2, c3 = st.columns([1, 1, 2])
 with c1:
     refresh_sec = st.slider("Refresh every (sec)", 10, 120, 30)
@@ -98,7 +96,7 @@ hist = hist[hist["time"] >= cutoff].tail(max_points).reset_index(drop=True)
 
 st.session_state.wx_hist = hist
 
-st.subheader("📈 Current Metrics")
+st.subheader("Current Metrics")
 latest = hist.iloc[-1]
 if len(hist) > 1:
     prev = hist.iloc[-2]
@@ -116,41 +114,41 @@ else:
 m1, m2, m3 = st.columns(3)
 with m1:
     st.metric(
-        "Temperature (°C)",
-        value=round(latest["temperature"], 2) if pd.notna(latest["temperature"]) else "—",
-        delta=(f"{temp_delta:+} °C" if temp_delta is not None else None),
+        "Temperature (C)",
+        value=round(latest["temperature"], 2) if pd.notna(latest["temperature"]) else "-",
+        delta=(f"{temp_delta:+} C" if temp_delta is not None else None),
     )
 with m2:
     st.metric(
         "Wind (m/s)",
-        value=round(latest["wind"], 2) if pd.notna(latest["wind"]) else "—",
+        value=round(latest["wind"], 2) if pd.notna(latest["wind"]) else "-",
         delta=(f"{wind_delta:+} m/s" if wind_delta is not None else None),
     )
 with m3:
     st.write("Latest sample time (UTC):")
     st.code(str(latest["time"]))
 
-st.subheader("🕒 Temperature over time")
+st.subheader("Temperature over time")
 if hist["time"].nunique() > 1:
     fig_t = px.line(
         hist,
         x="time",
         y="temperature",
         markers=True,
-        title="Temperature (°C) over time",
-        labels={"time": "Time (UTC)", "temperature": "°C"},
+        title="Temperature (C) over time",
+        labels={"time": "Time (UTC)", "temperature": "C"},
     )
 else:
     fig_t = px.scatter(
         hist,
         x="time",
         y="temperature",
-        title="Temperature (°C) — latest",
-        labels={"time": "Time (UTC)", "temperature": "°C"},
+        title="Temperature (C) - latest",
+        labels={"time": "Time (UTC)", "temperature": "C"},
     )
 st.plotly_chart(fig_t, width="stretch")
 
-st.subheader("🌬️ Wind over time")
+st.subheader("Wind over time")
 if hist["time"].nunique() > 1:
     fig_w = px.line(
         hist,
@@ -165,7 +163,7 @@ else:
         hist,
         x="time",
         y="wind",
-        title="Wind speed (m/s) — latest",
+        title="Wind speed (m/s) - latest",
         labels={"time": "Time (UTC)", "wind": "m/s"},
     )
 st.plotly_chart(fig_w, width="stretch")
